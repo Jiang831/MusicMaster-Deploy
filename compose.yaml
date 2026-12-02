@@ -1,0 +1,385 @@
+name: musicmaster310
+services:
+  music-master-web:
+    restart: unless-stopped
+    user: ${RUN_UID:?RUN_UID}:${RUN_GID:?RUN_GID}
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      MM3_BUILD_ID: 3.1.0+c8af38afc854
+      MM3_EXPECT_UID: ${RUN_UID:?RUN_UID}
+      MM3_EXPECT_GID: ${RUN_GID:?RUN_GID}
+      MM_READ_ONLY: ${MM_READ_ONLY:-0}
+      MM_PREPARE_MODE: ${MM_PREPARE_MODE:-live}
+      MM_PREPARE_LIVE_ENABLE: ${MM_PREPARE_LIVE_ENABLE:-1}
+      MM_UNIFIED_INDEX: /data/musicmaster_v31_assets.sqlite3
+      MM_PREPARE_BEETS_HASH_POLICY: ${MM_PREPARE_BEETS_HASH_POLICY:-cached}
+      MM3_BEETS_OPERATION_LOCK: /config/.mm3_beets_operation.lock
+      MM3_BWM_HEARTBEAT: /config/.mm3_bwm_bridge_heartbeat
+      MM3_REQUIRE_SHARED_BEETS_DB: '1'
+      MM3_TOOLS_PYTHONPATH: /mm3-tools
+      MM3_BEETS_LOCK_TIMEOUT: ${MM3_BEETS_LOCK_TIMEOUT:-120}
+      MM_U08_INDEX: /data/musicmaster_v31_assets.sqlite3
+      MM_PREPARE_BATCH_SIZE: ${MM_PREPARE_BATCH_SIZE:-100}
+      DATA_DIR: /data
+      MUSIC_ROOT: /music
+      MASTER_QUARANTINE: /quarantine
+      MASTER_BEETS_DB: /config/musiclibrary.blb
+      BEETSDIR: /config
+      INTAKE_INCOMING: /incoming
+      BEETS_SOURCE_ROOT: /music
+      MM3_BEETS_WEB_URL: ${MM3_BEETS_WEB_URL:-auto}
+      MM3_BEETS_WEB_PORT: ${MM3_BEETS_WEB_PORT:-8337}
+      MM3_BWM_HEALTH_URL: http://beets-web-manager:8337/api/health
+      MM3_FIRST_RUN_GUIDE: '1'
+      WEB_HOST: 0.0.0.0
+      WEB_PORT: '58093'
+      WEB_USERNAME: ${WEB_USERNAME:?WEB_USERNAME}
+      WEB_PASSWORD: ${WEB_PASSWORD:?WEB_PASSWORD}
+      WEB_PASSWORD_MIN_LENGTH: ${WEB_PASSWORD_MIN_LENGTH:-6}
+    ports:
+    - ${WEB_PORT:-58095}:58093
+    healthcheck:
+      test:
+      - CMD
+      - python3
+      - -c
+      - import urllib.request;urllib.request.urlopen('http://127.0.0.1:58093/healthz',timeout=4)
+      interval: 30s
+      timeout: 6s
+      retries: 3
+    image: docker.io/hliyh831/musicmaster-runtime@sha256:97aba0009fb9c9af7085c4af29c0828b805ab3a0a86c08749d5d3771120e9bf8
+    platform: linux/amd64
+    volumes:
+    - type: bind
+      source: ${MM_MUSIC_ROOT:?MM_MUSIC_ROOT}
+      target: /music
+      read_only: ${MM_PUBLIC_MUSIC_READ_ONLY:-false}
+      bind:
+        create_host_path: false
+    - ${MM_MUSIC_SOURCE_2:-source_2}:/music/_sources/02:${MM_WRITE_MUSIC_MODE:-rw}
+    - ${MM_MUSIC_SOURCE_3:-source_3}:/music/_sources/03:${MM_WRITE_MUSIC_MODE:-rw}
+    - ${MM_MUSIC_SOURCE_4:-source_4}:/music/_sources/04:${MM_WRITE_MUSIC_MODE:-rw}
+    - type: volume
+      source: data
+      target: /data
+      read_only: false
+      volume:
+        nocopy: true
+    - type: volume
+      source: beets
+      target: /config
+      read_only: false
+      volume:
+        nocopy: true
+    - type: volume
+      source: recovery
+      target: /quarantine
+      read_only: false
+      volume:
+        nocopy: true
+    - type: volume
+      source: incoming
+      target: /incoming
+      read_only: false
+      volume:
+        nocopy: true
+    depends_on:
+      beets-web-manager:
+        condition: service_healthy
+  music-master-worker:
+    command:
+    - python3
+    - -B
+    - worker.py
+    restart: unless-stopped
+    network_mode: none
+    user: ${RUN_UID:?RUN_UID}:${RUN_GID:?RUN_GID}
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      MM3_BUILD_ID: 3.1.0+c8af38afc854
+      MM3_EXPECT_UID: ${RUN_UID:?RUN_UID}
+      MM3_EXPECT_GID: ${RUN_GID:?RUN_GID}
+      MM_READ_ONLY: ${MM_READ_ONLY:-0}
+      MM_PREPARE_MODE: ${MM_PREPARE_MODE:-live}
+      MM_PREPARE_LIVE_ENABLE: ${MM_PREPARE_LIVE_ENABLE:-1}
+      MM_UNIFIED_INDEX: /data/musicmaster_v31_assets.sqlite3
+      MM_PREPARE_BEETS_HASH_POLICY: ${MM_PREPARE_BEETS_HASH_POLICY:-cached}
+      MM3_BEETS_OPERATION_LOCK: /config/.mm3_beets_operation.lock
+      MM3_BWM_HEARTBEAT: /config/.mm3_bwm_bridge_heartbeat
+      MM3_REQUIRE_SHARED_BEETS_DB: '1'
+      MM3_TOOLS_PYTHONPATH: /mm3-tools
+      MM3_BEETS_LOCK_TIMEOUT: ${MM3_BEETS_LOCK_TIMEOUT:-120}
+      MM_U08_INDEX: /data/musicmaster_v31_assets.sqlite3
+      MM_PREPARE_BATCH_SIZE: ${MM_PREPARE_BATCH_SIZE:-100}
+      DATA_DIR: /data
+      MUSIC_ROOT: /music
+      MASTER_QUARANTINE: /quarantine
+      MASTER_BEETS_DB: /config/musiclibrary.blb
+      BEETSDIR: /config
+      INTAKE_INCOMING: /incoming
+      BEETS_SOURCE_ROOT: /music
+    image: docker.io/hliyh831/musicmaster-runtime@sha256:97aba0009fb9c9af7085c4af29c0828b805ab3a0a86c08749d5d3771120e9bf8
+    platform: linux/amd64
+    volumes:
+    - type: bind
+      source: ${MM_MUSIC_ROOT:?MM_MUSIC_ROOT}
+      target: /music
+      read_only: ${MM_PUBLIC_MUSIC_READ_ONLY:-false}
+      bind:
+        create_host_path: false
+    - ${MM_MUSIC_SOURCE_2:-source_2}:/music/_sources/02:${MM_WRITE_MUSIC_MODE:-rw}
+    - ${MM_MUSIC_SOURCE_3:-source_3}:/music/_sources/03:${MM_WRITE_MUSIC_MODE:-rw}
+    - ${MM_MUSIC_SOURCE_4:-source_4}:/music/_sources/04:${MM_WRITE_MUSIC_MODE:-rw}
+    - type: volume
+      source: data
+      target: /data
+      read_only: false
+      volume:
+        nocopy: true
+    - type: volume
+      source: beets
+      target: /config
+      read_only: false
+      volume:
+        nocopy: true
+    - type: volume
+      source: recovery
+      target: /quarantine
+      read_only: false
+      volume:
+        nocopy: true
+    - type: volume
+      source: incoming
+      target: /incoming
+      read_only: false
+      volume:
+        nocopy: true
+    depends_on:
+      beets-web-manager:
+        condition: service_healthy
+  music-master-artist-fetch:
+    command:
+    - python3
+    - -B
+    - artist_net_worker.py
+    restart: unless-stopped
+    user: ${RUN_UID:?RUN_UID}:${RUN_GID:?RUN_GID}
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      MM_READ_ONLY: ${MM_READ_ONLY:-0}
+      MM3_BUILD_ID: 3.1.0+c8af38afc854
+      MM3_EXPECT_UID: ${RUN_UID:?RUN_UID}
+      MM3_EXPECT_GID: ${RUN_GID:?RUN_GID}
+      DATA_DIR: /data
+      MM_MUSICBRAINZ_USER_AGENT: ${MM_MUSICBRAINZ_USER_AGENT:-MusicMaster3/3.0 (https://musicbrainz.org/doc/MusicBrainz_API)}
+    security_opt:
+    - no-new-privileges:true
+    image: docker.io/hliyh831/musicmaster-runtime@sha256:97aba0009fb9c9af7085c4af29c0828b805ab3a0a86c08749d5d3771120e9bf8
+    platform: linux/amd64
+    volumes:
+    - type: volume
+      source: data
+      target: /data
+      read_only: false
+      volume:
+        nocopy: true
+    depends_on:
+      beets-web-manager:
+        condition: service_healthy
+  music-master-quality:
+    command:
+    - python3
+    - -B
+    - quality_worker.py
+    restart: unless-stopped
+    network_mode: none
+    user: ${RUN_UID:?RUN_UID}:${RUN_GID:?RUN_GID}
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      MM_READ_ONLY: ${MM_READ_ONLY:-0}
+      MM3_BUILD_ID: 3.1.0+c8af38afc854
+      MM3_EXPECT_UID: ${RUN_UID:?RUN_UID}
+      MM3_EXPECT_GID: ${RUN_GID:?RUN_GID}
+      DATA_DIR: /data
+      MUSIC_ROOT: /music
+      MASTER_BEETS_DB: /config/musiclibrary.blb
+      BEETS_SOURCE_ROOT: /music
+      MM_PREPARE_MODE: ${MM_PREPARE_MODE:-live}
+      MM_UNIFIED_INDEX: /data/musicmaster_v31_assets.sqlite3
+      MM_U08_INDEX: /data/musicmaster_v31_assets.sqlite3
+      MM_QUALITY_AUTO_START: ${MM_QUALITY_AUTO_START:-1}
+      MM_NATIVE_SYNC_ENABLE: ${MM_NATIVE_SYNC_ENABLE:-1}
+    mem_limit: 768m
+    security_opt:
+    - no-new-privileges:true
+    image: docker.io/hliyh831/musicmaster-runtime@sha256:97aba0009fb9c9af7085c4af29c0828b805ab3a0a86c08749d5d3771120e9bf8
+    platform: linux/amd64
+    volumes:
+    - type: bind
+      source: ${MM_MUSIC_ROOT:?MM_MUSIC_ROOT}
+      target: /music
+      read_only: ${MM_PUBLIC_MUSIC_READ_ONLY:-false}
+      bind:
+        create_host_path: false
+    - ${MM_MUSIC_SOURCE_2:-source_2}:/music/_sources/02:${MM_WRITE_MUSIC_MODE:-rw}
+    - ${MM_MUSIC_SOURCE_3:-source_3}:/music/_sources/03:${MM_WRITE_MUSIC_MODE:-rw}
+    - ${MM_MUSIC_SOURCE_4:-source_4}:/music/_sources/04:${MM_WRITE_MUSIC_MODE:-rw}
+    - type: volume
+      source: beets
+      target: /config
+      read_only: false
+      volume:
+        nocopy: true
+    - type: volume
+      source: data
+      target: /data
+      read_only: false
+      volume:
+        nocopy: true
+    depends_on:
+      beets-web-manager:
+        condition: service_healthy
+  beets-web-manager:
+    restart: unless-stopped
+    entrypoint:
+    - python
+    - -c
+    - "\"\"\"Initialize the fresh Compose-managed volumes before starting Beets.\"\
+      \"\"\n\nfrom base64 import b64decode\nimport os\nfrom pathlib import Path\n\
+      import stat\nimport sys\nfrom tempfile import NamedTemporaryFile\n\n\ndef prepare(directory,\
+      \ owner):\n    current = directory.lstat()\n    if not stat.S_ISDIR(current.st_mode):\n\
+      \        raise ValueError(f'Expected a volume at {directory}')\n    if (current.st_uid,\
+      \ current.st_gid) == owner:\n        return\n    if current.st_uid != 0 or any(directory.iterdir()):\n\
+      \        raise ValueError(f'{directory} already has data or a different owner.\
+      \ Check RUN_UID and RUN_GID.')\n    os.chown(directory, *owner)\n\n\ndef seed_config(directory,\
+      \ owner, contents):\n    target = directory / 'config.yaml'\n    try:\n    \
+      \    with NamedTemporaryFile(dir=directory) as temporary:\n            temporary.write(contents)\n\
+      \            temporary.flush()\n            os.fchown(temporary.fileno(), *owner)\n\
+      \            os.fsync(temporary.fileno())\n            os.link(temporary.name,\
+      \ target)\n    except FileExistsError:\n        if not stat.S_ISREG(target.lstat().st_mode):\n\
+      \            raise ValueError(f'Expected a regular file at {target}') from None\n\
+      \n\ndef main():\n    owner = int(os.environ['PUID']), int(os.environ['PGID'])\n\
+      \    if any(value <= 0 or value >= 2**31 for value in owner):\n        raise\
+      \ ValueError('RUN_UID and RUN_GID must be non-root Linux numeric IDs')\n   \
+      \ for location in ('/config', '/web-manager-data', '/downloads', '/mm31-data',\
+      \ '/mm31-recovery'):\n        prepare(Path(location), owner)\n    seed_config(Path('/config'),\
+      \ owner, b64decode(sys.argv[1], validate=True))\n    os.execv(sys.executable,\
+      \ [sys.executable, '/mm3-tools/beets_portal_entrypoint.py', *sys.argv[2:]])\n\
+      \n\nif __name__ == '__main__':\n    main()\n"
+    - IyA9PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT0KIyBCZWV0cyDljp/nlJ/phY3nva7vvZzkuK3mloflpIfms6jvvIhNdXNpY01hc3RlciDkuI4gQldNIOWFseeUqO+8iQojID09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PQojIDEuIOi/memHjOS/neWtmCBCZWV0cyDnmoTpn7PkuZDot6/lvoTjgIHmj5Lku7blkozlr7zlhaXnrZbnlaXvvJvml6XluLjotKblj7cvVG9rZW4g6K+357uf5LiA5aGr5YaZ6aG555uu5qC555uu5b2VIC5lbnbjgIIKIyAyLiDln7rnoYDlu7rmoaPpu5jorqTkuI3lpI3liLbjgIHkuI3np7vliqjjgIHkuI3mlLnpn7PpopHmoIfnrb7vvJvkvaDkuLvliqjngrnlh7vkuJPkuJrnrqHnkIbmk43kvZzkuI3pnIDopoHpop3lpJbop6PplIHjgIIKIyAzLiBMaXN0ZW5CcmFpbnog5piv44CQ5Y+v6YCJ44CR5pS25ZCs5Y6G5Y+y5o+S5Lu277yM5Y+q5pyJIC5lbnYg5Lit5ZCM5pe25aGrIFRva2VuICsg55So5oi35ZCN5omN5ZCv55So44CCCiMgICAgVG9rZW4g6I635Y+W77yaaHR0cHM6Ly9saXN0ZW5icmFpbnoub3JnL3NldHRpbmdzLwojICAgIOacquWhq+WGmeaXtueoi+W6j+S8muiHquWKqOWBnOeUqOivpeaPkuS7tu+8jOmBv+WFjeWHuueOsCBsaXN0ZW5icmFpbnoudG9rZW4gbm90IGZvdW5k44CCCiMgNC4g5L2/55So6K+05piO77yaZG9jcy8wN1/phY3nva7lrZfmrrXkuI5Ub2tlbuiOt+WPluaMh+WNly5tZAoKIyDjgJDpu5jorqTkv53nlZnjgJHlrrnlmajlhoXpn7PkuZDot6/lvoTvvJvmiYDmnInmnI3liqHnu5/kuIDmjILovb0gL211c2lj44CCCgpkaXJlY3Rvcnk6IC9tdXNpYwoKIyDjgJDpu5jorqTkv53nlZnjgJFCZWV0cyDoh6rouqvmlbDmja7lupPvvIzpppbmrKHov5DooYzlj6/ku6Xoh6rliqjliJvlu7rnqbrlupPvvIzkuI3kvJrliKDpmaTpn7PpopHjgIIKbGlicmFyeTogL2NvbmZpZy9tdXNpY2xpYnJhcnkuYmxiCgojIOOAkOaPkuS7tuivtOaYjuOAkXdlYi93ZWJtYW5hZ2VyPee9kemhteeuoeeQhu+8m211c2ljYnJhaW56PeWFg+aVsOaNruWMuemFje+8m2ZldGNoYXJ0L2VtYmVkYXJ0PeWwgemdouS4i+i9veS4juW1jOWFpe+8mwojIHNjcnViL3plcm8vZnRpbnRpdGxlL2Zyb21maWxlbmFtZT3moIfnrb7lpITnkIbvvJttYnN5bmMvbWJzdWJtaXQ9TXVzaWNCcmFpbnog5ZCM5q2l77ybCiMgY2hyb21hPemfs+mikeaMh+e6ue+8m3JlcGxheWdhaW495ZON5bqm77ybbGFzdGdlbnJlPea1gea0vu+8m2Rpc2NwYXRoPeWFieebmOebruW9lei3r+W+hOOAggojIOWPr+mAiSBMaXN0ZW5CcmFpbnog5LiN6aKE6K6+5ZCv55So77yM5ZCv5Yqo5Zmo5oyJIC5lbnYg6Ieq5Yqo5re75YqgL+enu+mZpO+8jOmBv+WFjee8uuWHreaNruaXtuWIneWni+WMluWksei0peOAggpwbHVnaW5zOiB3ZWIgd2VibWFuYWdlciBmZXRjaGFydCBlbWJlZGFydCBzY3J1YiB6ZXJvIGZ0aW50aXRsZSBmcm9tZmlsZW5hbWUgbWJzeW5jIG1ic3VibWl0IGNocm9tYSByZXBsYXlnYWluIGxhc3RnZW5yZSBkaXNjcGF0aCBtdXNpY2JyYWluegp3ZWJtYW5hZ2VyOgogIGFsbG93ZWRfcm9vdHM6CiAgICAtIC9tdXNpYwogICAgLSAvZG93bmxvYWRzCiAgICAtIC93ZWItbWFuYWdlci1kYXRhCiMg44CQ6buY6K6k5L+d55WZ44CR5YWl5bqT562W55Wl77ya5paH5Lu25Y6f5L2N55m76K6w77yM5LiN6Ieq5Yqo56e75YqoL+WkjeWIti/lhpnmoIfnrb7jgIIKIyDkvaDlnKggQldNIOS4reS4u+WKqOaJp+ihjOagh+etvuS/ruaUueOAgeWwgemdouW1jOWFpeOAgeaVtOeQhuenu+WKqOaXtu+8jOS7jeWPr+ebtOaOpeaTjeS9nOOAggppbXBvcnQ6CiAgd3JpdGU6IG5vCiAgY29weTogbm8KICBtb3ZlOiBubwogIGluY3JlbWVudGFsOiB5ZXMKICByZXN1bWU6IG5vCiAgcXVpZXRfZmFsbGJhY2s6IHNraXAKICBsb2c6IC9jb25maWcvYmVldC5sb2cKcGF0aHM6CiAgZGVmYXVsdDogIiRhbGJ1bWFydGlzdC8kYWxidW0vJHRyYWNrIC0gJHRpdGxlIgogIHNpbmdsZXRvbjogIiRhcnRpc3QvJHRpdGxlIgogIGNvbXA6ICJDb21waWxhdGlvbnMvJGFsYnVtLyR0cmFjayAtICR0aXRsZSIKY29udmVydDoKICBhdXRvOiBubwogIGZmbXBlZzogL3Vzci9iaW4vZmZtcGVnCnJlcGxheWdhaW46CiAgYXV0bzogbm8KICBiYWNrZW5kOiBmZm1wZWcKZmV0Y2hhcnQ6CiAgYXV0bzogbm8KZW1iZWRhcnQ6CiAgYXV0bzogbm8KbXVzaWNicmFpbno6CiAgZ2VucmVzOiB5ZXMKICBzZWFyY2hfbGltaXQ6IDEwCiMg44CQ5YW25LuW5Y+v6YCJ5Yet5o2u44CRRGVlcFNlZWvjgIFBY291c3RJROOAgURpc2NvZ3PjgIFQbGV444CBTGlkYXJyIOetieWPqumcgOWcqCAuZW52IOWhq+WGmeOAggojIOOAkOivt+WLv+WcqOatpOeymOi0tCBUb2tlbuOAkemZpOS6hueUseWQr+WKqOWZqOWPl+aOp+WQjOatpeeahCBMaXN0ZW5CcmFpbnog6YWN572u77yM5LiN5b+F5omL5bel5Yib5bu65YW25LuW5a+G6ZKl5a2X5q6144CCCg==
+    command:
+    - python
+    - /mm3-tools/mm3_bwm_launcher.py
+    environment:
+      PUID: ${RUN_UID:?RUN_UID}
+      PGID: ${RUN_GID:?RUN_GID}
+      TZ: ${TZ:-Asia/Shanghai}
+      MM_READ_ONLY: ${MM_READ_ONLY:-0}
+      MM3_BUILD_ID: 3.1.0+c8af38afc854
+      WEBCONTROL_PORT: '8337'
+      PYTHONPATH: /mm3-tools:/app
+      MM3_BWM_BRIDGE_REQUIRED: '1'
+      MM3_BEETS_OPERATION_LOCK: /config/.mm3_beets_operation.lock
+      MM3_BWM_HEARTBEAT: /config/.mm3_bwm_bridge_heartbeat
+      MM3_BEETS_DB_PATH: /config/musiclibrary.blb
+      MM3_BEETS_LOCK_TIMEOUT: ${MM3_BEETS_LOCK_TIMEOUT:-120}
+      MUSIC_ROOT: /music
+      DOWNLOADS_ROOT: /downloads
+      BEETS_CONFIG: /config/config.yaml
+      WEB_MANAGER_DATA_DIR: /web-manager-data
+      BEETS_TRANSACTION_DIR: /web-manager-data/transactions
+      MM3_HOME_URL: ${MM3_HOME_URL:-auto}
+      MM3_HOME_PORT: ${WEB_PORT:-58095}
+      MM3_BWM_UI_LANGUAGE: ${MM3_BWM_UI_LANGUAGE:-zh-CN}
+      BEETS_WEB_AUTH_DISABLED: '0'
+      BEETS_WEB_USERNAME: ${BEETS_WEB_USERNAME:?请在.env设置BWM管理员账号}
+      BEETS_WEB_PASSWORD: ${BEETS_WEB_PASSWORD:?请在.env设置BWM管理员密码}
+      BEETS_WEB_PASSWORD_MIN_LENGTH: ${BEETS_WEB_PASSWORD_MIN_LENGTH:-6}
+      BEETS_WEB_SESSION_HOURS: ${BEETS_WEB_SESSION_HOURS:-2160}
+      BEETS_WEB_AUTH_TOKEN_FILE: /web-manager-data/.auth_token
+      AI_PROVIDER: deepseek
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-https://api.deepseek.com}
+      DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-flash}
+      AI_API_KEY: ${DEEPSEEK_API_KEY:-}
+      AI_BASE_URL: ${DEEPSEEK_BASE_URL:-https://api.deepseek.com}
+      AI_MODEL: ${DEEPSEEK_MODEL:-deepseek-flash}
+      ACOUSTID_API_KEY: ${ACOUSTID_API_KEY:-}
+      DISCOGS_TOKEN: ${DISCOGS_TOKEN:-}
+      LISTENBRAINZ_ENABLED: ${LISTENBRAINZ_ENABLED:-auto}
+      LISTENBRAINZ_USERNAME: ${LISTENBRAINZ_USERNAME:-}
+      LISTENBRAINZ_TOKEN: ${LISTENBRAINZ_TOKEN:-}
+      PLEX_URL: ${PLEX_URL:-}
+      PLEX_TOKEN: ${PLEX_TOKEN:-}
+      LIDARR_URL: ${LIDARR_URL:-}
+      LIDARR_API_KEY: ${LIDARR_API_KEY:-}
+      SLSKD_URL: ${SLSKD_URL:-}
+      SLSKD_API_KEY: ${SLSKD_API_KEY:-}
+      SPOTIFY_CLIENT_ID: ${SPOTIFY_CLIENT_ID:-}
+      SPOTIFY_CLIENT_SECRET: ${SPOTIFY_CLIENT_SECRET:-}
+    ports:
+    - ${MM3_BEETS_WEB_PORT:-8337}:8337
+    security_opt:
+    - no-new-privileges:true
+    healthcheck:
+      test:
+      - CMD
+      - python
+      - -c
+      - import json,sys,urllib.request;d=json.load(urllib.request.urlopen('http://127.0.0.1:8337/api/health',timeout=5));sys.exit(0
+        if d.get('beets',{}).get('ok') else 1)
+      interval: 30s
+      timeout: 6s
+      retries: 5
+      start_period: 45s
+    image: docker.io/hliyh831/musicmaster-bwm@sha256:bea3421129851d94f6c6024f69456b436675209106da78a6955b620f91b15a5b
+    platform: linux/amd64
+    volumes:
+    - type: volume
+      source: beets
+      target: /config
+      read_only: false
+      volume:
+        nocopy: true
+    - type: bind
+      source: ${MM_MUSIC_ROOT:?MM_MUSIC_ROOT}
+      target: /music
+      read_only: ${MM_PUBLIC_MUSIC_READ_ONLY:-false}
+      bind:
+        create_host_path: false
+    - ${MM_MUSIC_SOURCE_2:-source_2}:/music/_sources/02:${MM_WRITE_MUSIC_MODE:-rw}
+    - ${MM_MUSIC_SOURCE_3:-source_3}:/music/_sources/03:${MM_WRITE_MUSIC_MODE:-rw}
+    - ${MM_MUSIC_SOURCE_4:-source_4}:/music/_sources/04:${MM_WRITE_MUSIC_MODE:-rw}
+    - type: volume
+      source: incoming
+      target: /downloads
+      read_only: false
+      volume:
+        nocopy: true
+    - type: volume
+      source: bwm
+      target: /web-manager-data
+      read_only: false
+      volume:
+        nocopy: true
+    - type: volume
+      source: data
+      target: /mm31-data
+      read_only: false
+      volume:
+        nocopy: true
+    - type: volume
+      source: recovery
+      target: /mm31-recovery
+      read_only: false
+      volume:
+        nocopy: true
+volumes:
+  data: {}
+  beets: {}
+  recovery: {}
+  incoming: {}
+  bwm: {}
+  source_2: {}
+  source_3: {}
+  source_4: {}

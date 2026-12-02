@@ -1,5 +1,22 @@
-# MusicMaster Docker 部署
+# MusicMaster 3.1
 
-MusicMaster 是自托管音乐库管理工具，支持扫描和搜索音乐、试听、歌单和目录整理。
+MusicMaster 是自托管音乐库管理工具，可以扫描和搜索已有音乐、试听、创建歌单、添加新歌，并在执行前预览目录整理方案。
 
-两文件安装入口正在准备。公开镜像通过匿名拉取验证后，此处会提供同一版本的 `compose.yaml` 和 `.env.example`。安装时只需填写音乐路径、运行身份和网页登录密码。
+## 安装
+
+1. 在同一个新目录下载 [`compose.yaml`](compose.yaml) 和 [`.env.example`](.env.example)。Docker 镜像支持 `linux/amd64`，可从 Docker Hub 匿名拉取。
+2. 将 `.env.example` 复制为 `.env`。填写音乐库绝对路径、拥有该目录权限的运行用户数字 UID 和 GID，以及 MusicMaster 和 Beets 的两套网页登录密码。先用独立测试目录试装。
+3. 群晖打开「Container Manager → 项目 → 新增」，选择这两个文件的目录，使用现有 Compose 配置并启动。Linux 在同目录执行 `docker compose up -d`。
+4. 五个服务就绪后，打开 `http://NAS地址:58095`。默认登录用户名为 `admin`，密码使用 `.env` 中的 `WEB_PASSWORD`。按网页首次使用引导完成检查。
+
+如需额外的音乐来源，在 `.env` 中填写 `MM_MUSIC_SOURCE_2`、`MM_MUSIC_SOURCE_3` 或 `MM_MUSIC_SOURCE_4` 对应的宿主机绝对路径。应用会自动提供未填写来源所需的空卷。
+
+音乐目录保留在宿主机。数据库、Beets、待入库和恢复记录保存在 Compose 管理的持久化卷中。重启或更新时继续使用同一个项目名和卷，升级前备份音乐及数据卷。已有正式实例的用户应保留原项目和备份，在新目录验证后再进行迁移。
+
+## 更新
+
+备份后下载新版本的 Compose，保留 `.env` 和原项目名。使用群晖项目更新，或在 Linux 执行 `docker compose up -d`。每个版本的 Compose 都锁定两只镜像摘要。
+
+## 第三方组件
+
+镜像包含 Beets、Beets Web Manager 以及 Debian 打包的 FFmpeg。FFmpeg 对应源码和许可信息可按 Debian 包版本 `7:5.1.9-0+deb12u1` 查阅。[Beets](https://github.com/beetbox/beets) · [Beets Web Manager](https://github.com/Iranman/beets-web-manager) · [FFmpeg Debian 源码与许可](https://sources.debian.org/src/ffmpeg/7%3A5.1.9-0%2Bdeb12u1/)
