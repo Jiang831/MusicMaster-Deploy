@@ -15,7 +15,7 @@ MusicMaster 是自托管音乐库管理工具，可以扫描和搜索已有音�
 
 ## 更新
 
-备份后下载新版本的 Compose，保留 `.env` 和原项目名。使用群晖项目更新，或在 Linux 执行 `docker compose up -d`。每个版本的 Compose 都锁定两只镜像摘要。
+备份后下载新版本的 Compose，保留 `.env` 和原项目名。每个版本的 Compose 都锁定两只镜像摘要。[完整中文安装、更新、备份及回滚教程](INSTALL.zh-CN.md) · [正式发行验收](ACCEPTANCE.md)
 
 ## 第三方组件
 
