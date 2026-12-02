@@ -4,7 +4,7 @@ MusicMaster 是自托管音乐库管理工具，可以扫描和搜索已有音�
 
 ## 安装
 
-1. 在同一个新目录下载 [`compose.yaml`](compose.yaml) 和 [`.env.example`](.env.example)。Docker 镜像支持 `linux/amd64`，可从 Docker Hub 匿名拉取。
+1. 从发行页把 `compose.yaml` 和 `.env.example` 下载到同一个新目录。Docker 镜像支持 `linux/amd64`，可从 Docker Hub 匿名拉取。[下载固定版本](https://github.com/Jiang831/MusicMaster-Deploy/releases/latest)
 2. 将 `.env.example` 复制为 `.env`。填写音乐库绝对路径、拥有该目录权限的运行用户数字 UID 和 GID，以及 MusicMaster 和 Beets 的两套网页登录密码。先用独立测试目录试装。
 3. 群晖打开「Container Manager → 项目 → 新增」，选择这两个文件的目录，使用现有 Compose 配置并启动。Linux 在同目录执行 `docker compose up -d`。
 4. 五个服务就绪后，打开 `http://NAS地址:58095`。默认登录用户名为 `admin`，密码使用 `.env` 中的 `WEB_PASSWORD`。按网页首次使用引导完成检查。
@@ -16,6 +16,10 @@ MusicMaster 是自托管音乐库管理工具，可以扫描和搜索已有音�
 ## 更新
 
 备份后下载新版本的 Compose，保留 `.env` 和原项目名。每个版本的 Compose 都锁定两只镜像摘要。[完整中文安装、更新、备份及回滚教程](INSTALL.zh-CN.md) · [正式发行验收](ACCEPTANCE.md)
+
+## 镜像
+
+`musicmaster-runtime` 提供主界面和后台服务，`musicmaster-bwm` 提供 Beets 服务。通过 Compose 启动完整项目时，两只镜像会自动下载。[Runtime](https://hub.docker.com/r/hliyh831/musicmaster-runtime) · [Beets](https://hub.docker.com/r/hliyh831/musicmaster-bwm)
 
 ## 第三方组件
 

@@ -37,6 +37,14 @@ docker compose -p musicmaster310 ps
 
 看到 `music-master-web`、`music-master-worker`、`music-master-artist-fetch`、`music-master-quality` 和 `beets-web-manager` 后，访问主界面并完成首次引导。用 `docker compose -p musicmaster310 logs --tail 80` 查看启动日志。
 
+## 第一次使用
+
+1. 在「音乐总览」点「检查音乐库」，先用少量测试歌曲。在「全部歌曲」搜索并试听，确认音乐目录挂载正确。
+2. 在「添加音乐」上传歌曲，再按「选择 → 核对 → 确认」入库。需要审批时按页面提示处理。在「任务中心」查看结果。
+3. 在「歌单中心」创建歌单，选入已可播放的歌曲并保存。在「整理中心」先核对源路径和目标路径，再确认目录整理。
+
+群晖如果提示缺少 `MM_MUSIC_ROOT` 或密码，检查 `.env` 和 `compose.yaml` 是否在同一层，以及文件名末尾是否有 `.txt`。如果首次引导发现音乐目录不可写，在 File Station 核对 `RUN_UID` 和 `RUN_GID` 所属账号的共享文件夹权限。镜像拉取中断后，可以从同一项目重新构建，Linux 可运行 `docker compose -p musicmaster310 pull` 后重复启动。
+
 ## 备份
 
 音乐原文件在 `MM_MUSIC_ROOT` 和额外来源目录，使用 DSM 快照或其他文件备份工具单独备份。项目状态包括应用数据库、Beets、待入库、恢复记录和 Beets Web Manager 配置。等待应用的文件写入任务完成，再停止本项目的容器，以得到一致的数据库备份。
