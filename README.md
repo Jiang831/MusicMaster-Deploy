@@ -4,6 +4,8 @@ MusicMaster 是自托管音乐库管理工具，可以扫描和搜索已有音�
 
 ## 安装
 
+可选用在群晖镜像列显示版本的两文件配置，默认跟随下载时的固定版本，也可在 `.env` 里选择 `latest`。提供基础和进阶参数模板。[镜像标签版配置与操作步骤](tagged/README.zh-CN.md)
+
 1. 从发行页把 `compose.yaml` 和 `.env.example` 下载到同一个新目录。Docker 镜像支持 `linux/amd64`，可从 Docker Hub 匿名拉取。[下载固定版本](https://github.com/Jiang831/MusicMaster-Deploy/releases/latest)
 2. 将 `.env.example` 复制为 `.env`。填写音乐库绝对路径、拥有该目录权限的运行用户数字 UID 和 GID，以及 MusicMaster 和 Beets 的两套网页登录密码。先用独立测试目录试装。
 3. 群晖打开「Container Manager → 项目 → 新增」，选择这两个文件的目录，使用现有 Compose 配置并启动。Linux 在同目录执行 `docker compose up -d`。
