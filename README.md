@@ -13,6 +13,10 @@ MusicMaster 是自托管音乐库管理工具，可以扫描和搜索已有音�
 
 音乐目录保留在宿主机。数据库、Beets、待入库和恢复记录保存在 Compose 管理的持久化卷中。重启或更新时继续使用同一个项目名和卷，升级前备份音乐及数据卷。已有正式实例的用户应保留原项目和备份，在新目录验证后再进行迁移。
 
+## 进阶配置预览
+
+完整环境模板支持自选数据目录、额外音乐源和可选集成。可保留网页引导，也可在七项检查全部通过后自动完成引导。两种方式均已通过 Linux Docker 实装和重建验证。群晖实机新装仍待验收。[进阶预览下载](https://github.com/Jiang831/MusicMaster-Deploy/releases/tag/docker-v3.1.0-advanced-preview.1) · [完整配置说明](advanced/README.zh-CN.md)
+
 ## 更新
 
 备份后下载新版本的 Compose，保留 `.env` 和原项目名。每个版本的 Compose 都锁定两只镜像摘要。[完整中文安装、更新、备份及回滚教程](INSTALL.zh-CN.md) · [正式发行验收](ACCEPTANCE.md)
